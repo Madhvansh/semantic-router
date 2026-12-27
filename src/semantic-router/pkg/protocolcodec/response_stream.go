@@ -216,6 +216,9 @@ func neutralContentGroupEvents(
 		Type: llmprotocol.EventOutputItemStarted, ResponseID: context.response.ID,
 		Model: context.response.Model, ItemIndex: context.itemIndex, ItemID: itemID, Role: context.output.Role,
 	}
+	if group.family == llmprotocol.ContentText {
+		started.Phase = context.output.Phase
+	}
 	completed := started
 	completed.Type = llmprotocol.EventOutputItemCompleted
 	completed.StopReason = context.response.StopReason

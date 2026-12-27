@@ -148,6 +148,7 @@ func (encoder *responsesStreamEncoder) responsesWireForEvent(
 
 func (encoder *responsesStreamEncoder) encodeResponsesItemStart(event llmprotocol.Event) ([][]byte, error) {
 	encoder.neutralItemIDs[event.ItemIndex] = event.ItemID
+	encoder.keepItemPhase(event)
 	if event.ToolCall != nil {
 		// A Chat stream may reveal the call ID, name, kind, and input in
 		// separate deltas. A Responses item needs the full identity at start.
@@ -186,6 +187,13 @@ func (encoder *responsesStreamEncoder) encodeResponsesItemStart(event llmprotoco
 	return nil, nil
 }
 
+// keepItemPhase remembers a message's phase: its item can open with a later event.
+func (encoder *responsesStreamEncoder) keepItemPhase(event llmprotocol.Event) {
+	if event.Phase != "" {
+		encoder.itemPhases[event.ItemIndex] = event.Phase
+	}
+}
+
 func (encoder *responsesStreamEncoder) startResponsesOutput(event llmprotocol.Event, key responsesOutputKey) ([][]byte, error) {
 	if encoder.outputStarted[key] {
 		return nil, nil
@@ -201,7 +209,7 @@ func (encoder *responsesStreamEncoder) startResponsesOutput(event llmprotocol.Ev
 	item := responsesItemWire{Type: string(key.kind), Status: "in_progress"}
 	switch key.kind {
 	case responsesOutputMessage:
-		item.Role = "assistant"
+		item.Role, item.Phase = "assistant", encodeResponsesPhase(encoder.itemPhases[event.ItemIndex])
 	case responsesOutputTool:
 		item.Type = "function_call"
 		if event.ToolCall != nil {
@@ -618,6 +626,7 @@ func (encoder *responsesStreamEncoder) encodeCompletedResponsesItem(
 	event llmprotocol.Event,
 ) ([][]byte, llmprotocol.Diagnostics, error) {
 	var frames [][]byte
+	encoder.keepItemPhase(event)
 	if event.ToolCall != nil {
 		progress, err := encoder.encodeResponsesToolProgress(event, event.ToolCall.Arguments)
 		if err != nil {
@@ -740,6 +749,9 @@ func (encoder *responsesStreamEncoder) encodeCompletedResponsesContent(
 	item, err := marshalCompletedResponsesItem(outputKey, id, parts)
 	if err != nil {
 		return nil, nil, err
+	}
+	if outputKey.kind == responsesOutputMessage {
+		item.Phase = encodeResponsesPhase(encoder.itemPhases[event.ItemIndex])
 	}
 	// An item has one encrypted_content field. Prefer the lowest neutral content
 	// index so multiple details cannot make the replay snapshot depend on map order.

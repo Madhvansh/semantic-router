@@ -217,11 +217,15 @@ func decodeResponsesInputItem(
 }
 
 func validateResponsesInputItemMetadata(item responsesItemWire) error {
-	if err := rejectUnsupportedRequestFields(map[string]json.RawMessage{
+	unsupported := map[string]json.RawMessage{
 		"input.async":  item.Async,
 		"input.caller": item.Caller,
-		"input.phase":  item.Phase,
-	}); err != nil {
+	}
+	// Only an assistant message has a phase.
+	if role, _ := canonicalRole(item.Role); role != llmprotocol.RoleAssistant {
+		unsupported["input.phase"] = item.Phase
+	}
+	if err := rejectUnsupportedRequestFields(unsupported); err != nil {
 		return err
 	}
 	if item.Namespace != "" && item.Type != "function_call" && item.Type != "custom_tool_call" {
@@ -296,14 +300,37 @@ func decodeResponsesMessageItem(item responsesItemWire, request *llmprotocol.Req
 	if err != nil {
 		return err
 	}
+	phase, err := decodeResponsesPhase(item.Phase)
+	if err != nil {
+		return llmprotocol.NewError(llmprotocol.ErrorInvalidRequest, "invalid_input_phase", "input.phase must be a string", err)
+	}
 	// System and developer items before the conversation lead the request. A
 	// later one applies from where the client put it, so it stays in place.
 	if (role == llmprotocol.RoleSystem || role == llmprotocol.RoleDeveloper) && len(request.Messages) == 0 {
 		request.Instructions = append(request.Instructions, llmprotocol.InstructionBlock{Role: role, Content: content})
 	} else {
-		request.Messages = append(request.Messages, llmprotocol.Message{ID: item.ID, Role: role, Content: content})
+		request.Messages = append(request.Messages, llmprotocol.Message{ID: item.ID, Role: role, Content: content, Phase: phase})
 	}
 	return nil
+}
+
+// decodeResponsesPhase reads a message's phase. The backend decides which
+// values it knows, so any string passes. Null and an empty string are none.
+func decodeResponsesPhase(raw json.RawMessage) (string, error) {
+	if len(raw) == 0 {
+		return "", nil
+	}
+	var phase string
+	err := json.Unmarshal(raw, &phase)
+	return phase, err
+}
+
+func encodeResponsesPhase(phase string) json.RawMessage {
+	if phase == "" {
+		return nil
+	}
+	encoded, _ := json.Marshal(phase)
+	return encoded
 }
 
 func decodeResponsesFunctionCall(item responsesItemWire, index int, policy llmprotocol.Policy) llmprotocol.Message {

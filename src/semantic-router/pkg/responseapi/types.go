@@ -146,6 +146,9 @@ type InputItem struct {
 	// Role is the message role: "user", "assistant", "system"
 	Role string `json:"role,omitempty"`
 
+	// Phase labels an assistant message: "commentary" or "final_answer"
+	Phase string `json:"phase,omitempty"`
+
 	// Content can be string or array of content parts
 	Content json.RawMessage `json:"content,omitempty"`
 
@@ -184,6 +187,9 @@ type OutputItem struct {
 
 	// Role is the message role (for message type)
 	Role string `json:"role,omitempty"`
+
+	// Phase labels the message: "commentary" or "final_answer" (for message type)
+	Phase string `json:"phase,omitempty"`
 
 	// Content is the message content (for message type)
 	Content []ContentPart `json:"content,omitempty"`

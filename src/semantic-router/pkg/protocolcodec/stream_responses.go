@@ -87,6 +87,7 @@ type responsesStreamEncoder struct {
 	toolArgumentsEmitted   map[int]int
 	itemOutputKeys         map[int][]responsesOutputKey
 	neutralItemIDs         map[int]string
+	itemPhases             map[int]string
 	nextOutputIndex        int
 	contentIndexes         map[streamContentKey]int
 	nextContentIndex       map[responsesOutputContentKey]int
@@ -152,6 +153,7 @@ func (OpenAIResponsesCodec) NewEncoder(context llmprotocol.StreamContext, policy
 		toolArgumentsEmitted:   make(map[int]int),
 		itemOutputKeys:         make(map[int][]responsesOutputKey),
 		neutralItemIDs:         make(map[int]string),
+		itemPhases:             make(map[int]string),
 		contentIndexes:         make(map[streamContentKey]int),
 		nextContentIndex:       make(map[responsesOutputContentKey]int),
 		contentStarted:         make(map[streamContentKey]bool),

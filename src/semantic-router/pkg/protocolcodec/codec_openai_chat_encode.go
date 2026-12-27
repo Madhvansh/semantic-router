@@ -74,6 +74,7 @@ func chatRequestDiagnostics(request llmprotocol.Request, policy llmprotocol.Poli
 		return diagnostics, err
 	}
 	appendToolResultImagesMoved(&diagnostics, request, policy)
+	appendInputPhaseOmission(&diagnostics, policy, request, llmprotocol.OpenAIChatV1)
 	for _, message := range request.Messages {
 		if message.ReasoningEffort != "" {
 			appendProviderFieldOmission(&diagnostics, policy, request.Trusted.SourceFormat,

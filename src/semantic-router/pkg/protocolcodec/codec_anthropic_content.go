@@ -539,6 +539,7 @@ func anthropicRequestDiagnostics(request llmprotocol.Request, policy llmprotocol
 	if hasParticipantNames(request) {
 		appendProviderFieldOmission(&diagnostics, policy, request.Trusted.SourceFormat, "messages[].name", "Messages has no participant names")
 	}
+	appendInputPhaseOmission(&diagnostics, policy, request, llmprotocol.AnthropicMessagesV1)
 	if err := appendAnthropicContentDiagnostics(&diagnostics, request, policy); err != nil {
 		return diagnostics, err
 	}

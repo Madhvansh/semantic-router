@@ -162,6 +162,9 @@ type Message struct {
 	Content         []Content
 	ReasoningEffort string // Anthropic per-message output_config.effort.
 	Name            string // Chat Completions participant name; formats without one drop it.
+	// Phase is the Responses label of an assistant message: commentary, or the
+	// final answer. Formats without one drop it.
+	Phase string `json:",omitempty"`
 	// WithToolResults marks user content the client sent in the same message
 	// as tool results, which decoding splits into a message of its own: text
 	// next to an Anthropic tool_result block. Decoding also sets it on a
@@ -581,6 +584,7 @@ type OutputItem struct {
 	ID      string
 	Role    Role
 	Content []Content
+	Phase   string `json:",omitempty"` // The Responses label of a message, as Message.Phase.
 }
 
 func Int64(value int64) *int64       { return &value }

@@ -386,6 +386,7 @@ func (OpenAIChatCodec) EncodeResponse(response llmprotocol.Response, envelope ll
 		return nil, diagnostics, err
 	}
 	appendChatCacheCreationOmission(&diagnostics, policy, envelope.Format, response.Usage)
+	appendOutputPhaseOmission(&diagnostics, policy, envelope.Format, response.Output)
 	wire := chatResponseWire{ID: response.ID, Object: "chat.completion", Model: response.Model}
 	if !response.CreatedAt.IsZero() {
 		wire.Created = response.CreatedAt.Unix()

@@ -44,6 +44,7 @@ type Event struct {
 	ContentIndex        int
 	ItemID              string
 	Role                Role
+	Phase               string // The label of the message an item event starts or completes, as Message.Phase.
 	Delta               string
 	ToolCall            *ToolCall
 	Content             *Content

@@ -363,6 +363,13 @@ Responses: OpenAI Chat and Responses backends receive it as sent, and an
 Anthropic Messages backend gets the request without it and a `dropped`
 diagnostic. Any other value fails with `invalid_prompt_cache_retention`.
 
+The `phase` of an assistant message, `commentary` or `final_answer`, is carried
+between Responses clients and Responses backends: in history, in buffered and
+streamed replies, and in responses the Router stores. Chat Completions and
+Anthropic Messages have no such field, so a backend or a client of those formats
+gets the message without it, and the Router reports a `dropped` diagnostic. A
+`phase` on any other message fails with `unsupported_input_phase`.
+
 ### The answer after reasoning
 
 A reasoning parser, such as vLLM's `qwen3` parser, splits a model's output at

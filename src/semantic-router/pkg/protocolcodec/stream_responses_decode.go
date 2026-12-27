@@ -118,6 +118,10 @@ func (decoder *responsesStreamDecoder) applyResponsesItemStart(event *llmprotoco
 	decoder.itemTypes[responsesWireOutputIndex(wire)] = item.Type
 	event.Role = llmprotocol.RoleAssistant
 	switch item.Type {
+	case "message":
+		if event.Phase, err = decodeResponsesOutputPhase(item); err != nil {
+			return err
+		}
 	case "function_call", "custom_tool_call":
 		call := llmprotocol.ToolCall{ID: item.CallID, Name: item.Name, Arguments: item.Arguments, Namespace: item.Namespace}
 		if item.Type == "custom_tool_call" {
@@ -307,6 +311,10 @@ func (decoder *responsesStreamDecoder) applyCompletedResponseItemKind(
 	case "message":
 		if decoder.itemKinds[responsesWireOutputIndex(wire)] == llmprotocol.ContentToolCall {
 			return llmprotocol.NewError(llmprotocol.ErrorUpstreamUnavailable, "stream_item_kind_mismatch", "upstream completed a tool item as a message", nil)
+		}
+		var err error
+		if event.Phase, err = decodeResponsesOutputPhase(item); err != nil {
+			return err
 		}
 	case "reasoning":
 		event.Content = &llmprotocol.Content{Kind: llmprotocol.ContentReasoning}

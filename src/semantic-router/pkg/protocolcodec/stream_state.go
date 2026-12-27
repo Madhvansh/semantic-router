@@ -22,6 +22,7 @@ type streamState struct {
 	wireBytes             int
 	terminal              bool
 	started               bool
+	phaseDropped          bool
 	usage                 llmprotocol.Usage
 	stop                  llmprotocol.StopReason
 	items                 map[int]bool
@@ -214,6 +215,18 @@ func (state *streamState) publicModel(eventModel string) string {
 		}
 	}
 	return state.streamModel
+}
+
+// droppedPhase reports, once per stream, the message phases a client format
+// has no field for, as appendOutputPhaseOmission does for a buffered reply.
+func (state *streamState) droppedPhase(event llmprotocol.Event) llmprotocol.Diagnostics {
+	if event.Phase == "" || state.phaseDropped {
+		return nil
+	}
+	state.phaseDropped = true
+	var diagnostics llmprotocol.Diagnostics
+	appendProviderFieldOmission(&diagnostics, state.policy, state.context.Source, "output.phase", outputPhaseReason)
+	return diagnostics
 }
 
 func validStreamEventType(eventType llmprotocol.EventType) bool {

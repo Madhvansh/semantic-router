@@ -732,6 +732,22 @@ func hasParticipantNames(request llmprotocol.Request) bool {
 	return false
 }
 
+// appendInputPhaseOmission reports the message phases a backend format has no field for.
+func appendInputPhaseOmission(diagnostics *llmprotocol.Diagnostics, policy llmprotocol.Policy, request llmprotocol.Request, target llmprotocol.WireFormat) {
+	if slices.ContainsFunc(request.Messages, func(message llmprotocol.Message) bool { return message.Phase != "" }) {
+		appendProviderFieldOmission(diagnostics, policy, request.Trusted.SourceFormat, "input[].phase", target.APIName()+" messages have no phase")
+	}
+}
+
+// appendOutputPhaseOmission reports the message phases a client format has no field for.
+func appendOutputPhaseOmission(diagnostics *llmprotocol.Diagnostics, policy llmprotocol.Policy, source llmprotocol.WireFormat, output []llmprotocol.OutputItem) {
+	if slices.ContainsFunc(output, func(item llmprotocol.OutputItem) bool { return item.Phase != "" }) {
+		appendProviderFieldOmission(diagnostics, policy, source, "output.phase", outputPhaseReason)
+	}
+}
+
+const outputPhaseReason = "only Responses messages have a phase"
+
 func appendProviderFieldOmissions(
 	diagnostics *llmprotocol.Diagnostics,
 	policy llmprotocol.Policy,

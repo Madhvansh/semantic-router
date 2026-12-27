@@ -606,8 +606,9 @@ func (encoder *anthropicStreamEncoder) encodeAnthropicContentEvent(
 func (encoder *anthropicStreamEncoder) encodeAnthropicItemStartEvent(
 	event llmprotocol.Event,
 ) ([][]byte, llmprotocol.Diagnostics, error) {
+	diagnostics := encoder.droppedPhase(event)
 	if event.ToolCall == nil && event.Content == nil || event.ToolCall != nil {
-		return nil, nil, nil
+		return nil, diagnostics, nil
 	}
 	kind := llmprotocol.ContentText
 	if event.Content.Kind != "" {
@@ -620,7 +621,7 @@ func (encoder *anthropicStreamEncoder) encodeAnthropicItemStartEvent(
 	if err == nil && kind == llmprotocol.ContentText {
 		frames, err = encodeAnthropicCitationDeltas(frames, encoder.blockIndexes[key], event.Content)
 	}
-	return frames, nil, err
+	return frames, diagnostics, err
 }
 
 func (encoder *anthropicStreamEncoder) encodeAnthropicReasoningDelta(
